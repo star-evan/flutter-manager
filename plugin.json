@@ -1,0 +1,18 @@
+{
+  "name": "flutter-manager",
+  "displayName": "Flutter Manager",
+  "version": "1.2.0",
+  "description": "1:1 VS Code Flutter debug toolbar & macOS native titlebar floating Run HUD for Google Antigravity: auto-detect Flutter workspaces, pick devices, launch in one click, and control Hot Reload/Restart/Pause/Step/Inspector across all running sessions.",
+  "logo": "assets/logo.svg",
+  "homepage": "https://star-evan.github.io/flutter-manager/",
+  "repository": "https://github.com/star-evan/flutter-manager",
+  "suggestedPrompts": [
+    "打开 Flutter 管理器",
+    "列出当前正在运行的所有 Flutter 进程",
+    "给当前运行的 Flutter 进程触发一次 Hot Reload"
+  ],
+  "author": {
+    "name": "star-evan",
+    "url": "https://github.com/star-evan"
+  }
+}

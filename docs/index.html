@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flutter Manager — Antigravity 顶栏原生 Run 浮层与 1:1 调试条</title>
+  <meta name="description" content="Native macOS titlebar Run capsule and 1:1 VS Code Flutter debug toolbar plugin for Google Antigravity." />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --border: rgba(0, 0, 0, 0.085);
+      --border-strong: rgba(0, 0, 0, 0.14);
+      --text: #18181b;
+      --text-2: #63666f;
+      --text-3: #9ca3af;
+      --btn-bg: #18181b;
+      --btn-fg: #ffffff;
+      --btn-hover: #2f3137;
+      --hover: rgba(0, 0, 0, 0.045);
+      --blue: #2563eb;
+      --amber: #d97706;
+      --green: #16a34a;
+      --red: #dc2626;
+      --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.045);
+      --shadow-pill: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #111215;
+      --surface: #181a1f;
+      --surface-subtle: #20232a;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text: #f3f4f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --btn-bg: #f3f4f6;
+      --btn-fg: #111215;
+      --btn-hover: #dfe2e7;
+      --hover: rgba(255, 255, 255, 0.07);
+      --blue: #60a5fa;
+      --amber: #f5b942;
+      --green: #4ade80;
+      --red: #f87171;
+      --shadow-card: 0 1px 2px rgba(0,0,0,0.35), 0 16px 40px rgba(0,0,0,0.4);
+      --shadow-pill: 0 2px 8px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .mono {
+      font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Top nav */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ghost-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .ghost-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 44px 0 36px;
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4.2vw, 44px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 650;
+      max-width: 16ch;
+    }
+
+    .hero-copy {
+      max-width: 420px;
+      color: var(--text-2);
+      font-size: 15px;
+      margin: 0;
+    }
+
+    /* Interactive Antigravity Window Stage */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .ag-chrome {
+      display: grid;
+      grid-template-columns: 220px 1fr 270px;
+      min-height: 410px;
+    }
+
+    .ag-sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ag-nav-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .ag-nav-row.active {
+      background: var(--hover);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .ag-sidebar-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 4px;
+    }
+
+    .ag-center {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+
+    .ag-header {
+      height: 44px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ag-conv-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* THE REAL INTERACTIVE FLOATING CAPSULE */
+    .hud-anchor {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .hud-pill {
+      height: 28px;
+      padding: 0 4px 0 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+      transition: border-color 160ms ease;
+    }
+    .hud-pill:hover {
+      border-color: var(--border-strong);
+    }
+
+    .hud-grip {
+      width: 10px;
+      height: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 2px);
+      grid-template-rows: repeat(3, 2px);
+      gap: 2.5px;
+      align-content: center;
+      justify-content: center;
+      opacity: 0.34;
+      cursor: grab;
+    }
+    .hud-grip i {
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: var(--text);
+      display: block;
+    }
+
+    .hud-chip {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .hud-chip:hover { background: var(--hover); }
+    .hud-chip .muted { color: var(--text-2); font-weight: 400; }
+
+    .hud-run {
+      appearance: none;
+      border: 0;
+      height: 22px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .hud-run:hover { background: var(--btn-hover); }
+    .hud-run:active { transform: scale(0.97); }
+
+    .hud-div {
+      width: 1px;
+      height: 12px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .hud-icon-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease, transform 120ms ease;
+      padding: 0;
+    }
+    .hud-icon-btn:hover { background: var(--hover); }
+    .hud-icon-btn:active { transform: scale(0.93); }
+    .hud-icon-btn.is-active { background: rgba(37, 99, 235, 0.14); }
+
+    .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.green { background: var(--green); }
+    .dot.amber { background: var(--amber); }
+
+    .hud-dropdown {
+      position: absolute;
+      top: 34px;
+      right: 0;
+      min-width: 185px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      padding: 4px;
+      z-index: 20;
+      display: none;
+    }
+    .hud-dropdown.open { display: block; }
+    .hud-menu-item {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .hud-menu-item:hover { background: var(--hover); }
+    .hud-menu-item .sub { color: var(--text-2); font-size: 11px; }
+
+    /* Chat body + Console log inside mockup */
+    .ag-body {
+      padding: 20px 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .chat-msg {
+      font-size: 13.5px;
+      color: var(--text-2);
+      max-width: 54ch;
+    }
+    .chat-msg strong { color: var(--text); font-weight: 500; }
+
+    .live-log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-2);
+      min-height: 122px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 10px;
+      line-height: 1.45;
+    }
+    .log-ts { color: var(--text-3); flex-shrink: 0; }
+    .log-ok { color: var(--green); }
+    .log-amber { color: var(--amber); }
+    .log-blue { color: var(--blue); }
+
+    /* Right aux pane preview */
+    .ag-aux {
+      border-left: 1px solid var(--border);
+      background: var(--bg);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aux-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .aux-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      font-size: 12px;
+    }
+
+    .aux-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .aux-meta {
+      color: var(--text-2);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Install section */
+    .install-row {
+      margin: 32px 0 64px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .cmd-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cmd-label {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-bottom: 3px;
+    }
+
+    .cmd-code {
+      font-size: 12.5px;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms ease;
+    }
+    .copy-btn:hover { background: var(--hover); }
+
+    /* Architecture split */
+    .split {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 56px;
+      padding: 48px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+    }
+
+    .split p {
+      margin: 0 0 14px;
+      color: var(--text-2);
+      max-width: 52ch;
+    }
+
+    /* Spec table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    tr {
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child { border-bottom: 0; }
+    th {
+      text-align: left;
+      font-weight: 500;
+      color: var(--text-2);
+      padding: 11px 0;
+      width: 38%;
+    }
+    td {
+      padding: 11px 0;
+      color: var(--text);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    footer a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .ag-chrome { grid-template-columns: 1fr; }
+      .ag-sidebar, .ag-aux { display: none; }
+      .install-row, .split { grid-template-columns: 1fr; gap: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#">
+        <svg width="20" height="20" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M68 20L28 60L42 74L96 20H68Z" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M68 62L48 82L68 102H96L76 82L96 62H68Z" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>
+        </svg>
+        <span>Flutter Manager</span>
+      </a>
+      <div class="nav-actions">
+        <button class="ghost-btn" id="themeToggle" type="button">深色预览</button>
+        <a class="ghost-btn" href="https://github.com/star-evan/flutter-manager" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-head">
+        <h1>把 Flutter Run 放回 Antigravity 顶栏</h1>
+        <p class="hero-copy">
+          检测到 <code class="mono">pubspec.yaml</code> 时，在 Antigravity 窗口顶栏自动浮出原生胶囊，一键选设备启动、热重载与调试；切走应用或离开 Flutter 仓库自动隐藏。
+        </p>
+      </div>
+
+      <!-- Interactive Antigravity Stage -->
+      <div class="stage">
+        <div class="ag-chrome">
+          <aside class="ag-sidebar">
+            <div class="ag-nav-row">+ 新建对话</div>
+            <div class="ag-nav-row">自动化</div>
+            <div class="ag-nav-row">插件</div>
+            <div class="ag-nav-row active">Flutter</div>
+            <div class="ag-sidebar-sep"></div>
+            <div class="ag-nav-row active">nutriq-backend</div>
+            <div class="ag-nav-row">app/lib/main.dart</div>
+          </aside>
+
+          <main class="ag-center">
+            <div class="ag-header">
+              <div class="ag-conv-title">nutriq-backend · UI 对齐</div>
+
+              <!-- Live Interactive Floating Capsule -->
+              <div class="hud-anchor" id="hudAnchor">
+                <div class="hud-pill" id="hudPill"></div>
+                <div class="hud-dropdown" id="hudDropdown"></div>
+              </div>
+            </div>
+
+            <div class="ag-body">
+              <div class="chat-msg">
+                <strong>直接点上方顶栏的胶囊体验：</strong>
+                选目标设备、点 <strong>Run</strong> 启动，启动后就地切换为 1:1 调试条，支持 Pause（展开单步调试）、Hot Reload、Hot Restart、Stop 与 Widget Inspector。
+              </div>
+
+              <div class="live-log mono" id="liveLog"></div>
+            </div>
+          </main>
+
+          <aside class="ag-aux">
+            <div class="aux-head">
+              <span>Flutter Manager</span>
+              <span class="mono" id="auxCount" style="color:var(--text-2);font-weight:400;">0 running</span>
+            </div>
+            <div class="aux-card" id="auxCard"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="install-row">
+        <div class="cmd-box">
+          <div style="min-width:0;">
+            <div class="cmd-label">1. 安装 Antigravity 插件</div>
+            <div class="cmd-code mono">agy plugin install https://github.com/star-evan/flutter-manager</div>
+          </div>
+          <button class="copy-btn" data-copy="agy plugin install https://github.com/star-evan/flutter-manager">复制</button>
+        </div>
+
+        <div class="cmd-box">
+          <div style="min-width:0;">
+            <div class="cmd-label">2. 编译并启动 macOS 顶栏悬浮胶囊</div>
+            <div class="cmd-code mono">~/.gemini/config/plugins/flutter-manager/hud/build.sh --run</div>
+          </div>
+          <button class="copy-btn" data-copy="~/.gemini/config/plugins/flutter-manager/hud/build.sh --run">复制</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>为什么做成外部原生浮层，而不是塞进插件页</h2>
+        <p>
+          Antigravity 的 MCP App 运行在隔离 iframe 里，无法把按钮直接挂到宿主窗口标题栏。每次热重载都要切到侧边栏 Tab，会打断对话和看 diff 的节奏。
+        </p>
+        <p>
+          Flutter Manager 把控制引擎留在零依赖的 Node 服务里，同时配了一个 317 KB 的 Swift AppKit 悬浮胶囊。它通过 <code class="mono">CGWindowListCopyWindowInfo</code> 贴合 Antigravity 窗口坐标，不需要系统辅助功能权限；由插件的 <code class="mono">hooks.json</code> 自动同步当前工作区是否是 Flutter 项目，只在需要时出现。
+        </p>
+        <p>
+          侧边栏 MCP App 同样保留：当你同时跑多个 Flutter 进程、需要翻历史启动记录或查看完整路径与 DevTools 链接时，两套界面共享同一份状态与 <code class="mono">history.json</code>。
+        </p>
+      </div>
+
+      <div>
+        <h2>技术规格</h2>
+        <table>
+          <tr><th>顶栏浮层</th><td>Swift / AppKit 原生二进制（~317 KB，无 Dock 图标）</td></tr>
+          <tr><th>窗口追踪</th><td><code class="mono">CGWindowListCopyWindowInfo</code>（无需辅助功能权限）</td></tr>
+          <tr><th>项目识别</th><td><code class="mono">hooks.json</code> 扫描根目录与 <code class="mono">app/</code> 下 <code class="mono">pubspec.yaml</code></td></tr>
+          <tr><th>进程控制</th><td><code class="mono">SIGUSR1</code> / <code class="mono">SIGUSR2</code> / <code class="mono">SIGTERM</code> + Dart VM Service RPC</td></tr>
+          <tr><th>后端依赖</th><td>Node.js 内置模块，零第三方依赖</td></tr>
+          <tr><th>运行环境</th><td>macOS 14+ · Flutter SDK · Google Antigravity</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>MIT License · <a href="https://github.com/star-evan" target="_blank" rel="noreferrer">star-evan</a></span>
+      <span><a href="https://github.com/star-evan/flutter-manager" target="_blank" rel="noreferrer">github.com/star-evan/flutter-manager</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      phase: 'idle', // idle | launching | running
+      paused: false,
+      inspector: false,
+      deviceIdx: 0,
+      devices: [
+        { id: 'ios-1', name: 'jiang', platform: 'ios' },
+        { id: 'macos', name: 'macOS', platform: 'darwin' },
+        { id: 'chrome', name: 'Chrome', platform: 'web' },
+      ],
+      logs: [
+        { ts: '16:24:01', cls: '', text: 'Detected Flutter project nutriq (~/devs/nutriq-backend/app)' },
+        { ts: '16:24:02', cls: '', text: 'Devices ready: jiang (ios), macOS, Chrome' },
+      ],
+      dropdownOpen: false,
+    };
+
+    const $pill = document.getElementById('hudPill');
+    const $drop = document.getElementById('hudDropdown');
+    const $log = document.getElementById('liveLog');
+    const $auxCount = document.getElementById('auxCount');
+    const $auxCard = document.getElementById('auxCard');
+
+    function nowTs() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function pushLog(text, cls = '') {
+      state.logs.push({ ts: nowTs(), cls, text });
+      if (state.logs.length > 6) state.logs.shift();
+    }
+
+    const SVG = {
+      play: `<svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8a.6.6 0 0 1 .92-.5l6.8 4.2a.6.6 0 0 1 0 1l-6.8 4.2a.6.6 0 0 1-.92-.5V1.8z"/></svg>`,
+      chev: `<svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      pause: `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>`,
+      resume: `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8a.8.8 0 0 1 1.24-.66l8 5.2a.8.8 0 0 1 0 1.32l-8 5.2A.8.8 0 0 1 4 13.2V2.8z"/></svg>`,
+      stepOver: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8.5A5 5 0 0 1 12.2 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 6h3V3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="12.2" r="1.7" fill="currentColor"/></svg>`,
+      stepInto: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v6.5M5 6.5L8 9.5l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="12.6" r="1.7" fill="currentColor"/></svg>`,
+      stepOut: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 9.5V3M5 5.5L8 2.5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="12.6" r="1.7" fill="currentColor"/></svg>`,
+      bolt: `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M9 1.5L3.8 8.8h3.8L6.8 14.5l5.4-7.3H8.4L9 1.5z"/></svg>`,
+      restart: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4.2 5.2A5 5 0 1 1 3.4 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3 2.6v3.4h3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      stop: `<svg width="10" height="10" viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="2" width="10" height="10" rx="2"/></svg>`,
+      inspector: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2.5 5.5V3.5a1 1 0 0 1 1-1h2M10.5 2.5h2a1 1 0 0 1 1 1v2M13.5 10.5v2a1 1 0 0 1-1 1h-2M5.5 13.5h-2a1 1 0 0 1-1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7.6" cy="7.6" r="2.4" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    };
+
+    const gripHtml = `<span class="hud-grip" title="拖动调整位置"><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
+
+    function render() {
+      const dev = state.devices[state.deviceIdx];
+
+      if (state.phase === 'idle') {
+        $pill.innerHTML = `
+          ${gripHtml}
+          <button class="hud-chip" id="btnDev" type="button">
+            <span>nutriq</span>
+            <span class="muted">· ${dev.name}</span>
+            <span class="muted" style="display:inline-flex;">${SVG.chev}</span>
+          </button>
+          <button class="hud-run" id="btnRun" type="button">${SVG.play}<span>Run</span></button>
+        `;
+      } else if (state.phase === 'launching') {
+        $pill.innerHTML = `
+          ${gripHtml}
+          <span style="display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-size:12px;">
+            <span class="dot amber"></span>
+            <span>Starting nutriq…</span>
+          </span>
+          <button class="hud-icon-btn" id="btnStop" style="color:var(--red);" title="取消启动">${SVG.stop}</button>
+        `;
+      } else {
+        const steps = state.paused ? `
+          <button class="hud-icon-btn" data-act="step_over" style="color:var(--blue);" title="Step Over">${SVG.stepOver}</button>
+          <button class="hud-icon-btn" data-act="step_into" style="color:var(--blue);" title="Step Into">${SVG.stepInto}</button>
+          <button class="hud-icon-btn" data-act="step_out" style="color:var(--blue);" title="Step Out">${SVG.stepOut}</button>
+        ` : '';
+        $pill.innerHTML = `
+          ${gripHtml}
+          <button class="hud-chip" id="btnDev" type="button">
+            <span class="dot ${state.paused ? 'amber' : 'green'}"></span>
+            <span>nutriq</span>
+          </button>
+          <span class="hud-div"></span>
+          <button class="hud-icon-btn" data-act="pause" style="color:var(--blue);" title="${state.paused ? 'Continue' : 'Pause'}">${state.paused ? SVG.resume : SVG.pause}</button>
+          ${steps}
+          <button class="hud-icon-btn" data-act="reload" style="color:var(--amber);" title="Hot Reload (SIGUSR1)">${SVG.bolt}</button>
+          <button class="hud-icon-btn" data-act="restart" style="color:var(--green);" title="Hot Restart (SIGUSR2)">${SVG.restart}</button>
+          <button class="hud-icon-btn" id="btnStop" style="color:var(--red);" title="Stop (SIGTERM)">${SVG.stop}</button>
+          <button class="hud-icon-btn ${state.inspector ? 'is-active' : ''}" data-act="inspector" style="color:${state.inspector ? 'var(--blue)' : 'var(--text-2)'};" title="Widget Inspector">${SVG.inspector}</button>
+        `;
+      }
+
+      // Dropdown
+      $drop.className = `hud-dropdown ${state.dropdownOpen ? 'open' : ''}`;
+      $drop.innerHTML = state.devices.map((d, i) => `
+        <button class="hud-menu-item" data-dev="${i}" type="button">
+          <span>${i === state.deviceIdx ? '✓ ' : ''}${d.name}</span>
+          <span class="sub mono">${d.platform}</span>
+        </button>
+      `).join('');
+
+      // Logs
+      $log.innerHTML = state.logs.map((l) => `
+        <div class="log-line">
+          <span class="log-ts">${l.ts}</span>
+          <span class="${l.cls}">${l.text}</span>
+        </div>
+      `).join('');
+
+      // Aux pane sync
+      $auxCount.textContent = state.phase === 'running' ? '1 running' : '0 running';
+      if (state.phase === 'running') {
+        $auxCard.innerHTML = `
+          <div class="aux-card-top">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <span class="dot ${state.paused ? 'amber' : 'green'}"></span>
+              <span>nutriq</span>
+            </span>
+            <span class="mono" style="color:var(--text-2);font-size:11px;">${state.paused ? 'Paused' : 'Running'}</span>
+          </div>
+          <div class="aux-meta mono">
+            <span>~/devs/nutriq-backend/app</span>
+            <span>${dev.name} (${dev.platform}) · debug</span>
+            <span>${state.inspector ? 'Widget Inspector: ON' : 'VM Service: connected'}</span>
+          </div>
+        `;
+      } else {
+        $auxCard.innerHTML = `
+          <div class="aux-card-top">
+            <span>Launch History</span>
+            <span class="mono" style="color:var(--text-2);font-size:11px;">1 saved</span>
+          </div>
+          <div class="aux-meta mono">
+            <span>nutriq · ${dev.name} (${dev.platform})</span>
+            <span>~/devs/nutriq-backend/app</span>
+            <span>${state.phase === 'launching' ? 'Starting flutter run…' : 'Ready to launch'}</span>
+          </div>
+        `;
+      }
+
+      bindHudEvents();
+    }
+
+    let launchTimer = null;
+
+    function bindHudEvents() {
+      const btnRun = document.getElementById('btnRun');
+      if (btnRun) {
+        btnRun.onclick = () => {
+          state.dropdownOpen = false;
+          state.phase = 'launching';
+          const dev = state.devices[state.deviceIdx];
+          pushLog(`Launching flutter run -d ${dev.id} (${dev.name})…`, 'log-amber');
+          render();
+          clearTimeout(launchTimer);
+          launchTimer = setTimeout(() => {
+            if (state.phase !== 'launching') return;
+            state.phase = 'running';
+            state.paused = false;
+            pushLog(`VM Service connected · nutriq running on ${dev.name}`, 'log-ok');
+            render();
+          }, 950);
+        };
+      }
+
+      const btnStop = document.getElementById('btnStop');
+      if (btnStop) {
+        btnStop.onclick = () => {
+          clearTimeout(launchTimer);
+          state.phase = 'idle';
+          state.paused = false;
+          state.inspector = false;
+          state.dropdownOpen = false;
+          pushLog('Stopped flutter run (SIGTERM)', '');
+          render();
+        };
+      }
+
+      const btnDev = document.getElementById('btnDev');
+      if (btnDev) {
+        btnDev.onclick = (e) => {
+          e.stopPropagation();
+          state.dropdownOpen = !state.dropdownOpen;
+          render();
+        };
+      }
+
+      $drop.querySelectorAll('[data-dev]').forEach((el) => {
+        el.onclick = () => {
+          state.deviceIdx = Number(el.getAttribute('data-dev'));
+          state.dropdownOpen = false;
+          const dev = state.devices[state.deviceIdx];
+          pushLog(`Target device switched to ${dev.name} (${dev.platform})`, '');
+          render();
+        };
+      });
+
+      $pill.querySelectorAll('[data-act]').forEach((el) => {
+        el.onclick = () => {
+          const act = el.getAttribute('data-act');
+          if (act === 'pause') {
+            state.paused = !state.paused;
+            pushLog(state.paused ? 'Isolate paused (step controls active)' : 'Isolate resumed', 'log-blue');
+          } else if (act === 'step_over') {
+            pushLog('Step Over → OverAsyncSuspension', 'log-blue');
+          } else if (act === 'step_into') {
+            pushLog('Step Into → isolate/main', 'log-blue');
+          } else if (act === 'step_out') {
+            pushLog('Step Out → isolate/main', 'log-blue');
+          } else if (act === 'reload') {
+            pushLog('Hot Reload (SIGUSR1) synced in 184 ms', 'log-amber');
+          } else if (act === 'restart') {
+            pushLog('Hot Restart (SIGUSR2) completed in 612 ms', 'log-ok');
+          } else if (act === 'inspector') {
+            state.inspector = !state.inspector;
+            pushLog(`Widget Inspector ${state.inspector ? 'ON' : 'OFF'}`, 'log-blue');
+          }
+          render();
+        };
+      });
+    }
+
+    document.addEventListener('click', () => {
+      if (state.dropdownOpen) {
+        state.dropdownOpen = false;
+        render();
+      }
+    });
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.onclick = async () => {
+        const text = btn.getAttribute('data-copy');
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch {}
+      };
+    });
+
+    // Theme toggle
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.onclick = () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+      themeBtn.textContent = dark ? '深色预览' : '浅色预览';
+    };
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "flutter-workspace-sync": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./scripts/sync-workspace.mjs",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./scripts/sync-workspace.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}
