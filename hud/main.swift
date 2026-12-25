@@ -911,7 +911,7 @@ final class FlutterHudController: NSObject, NSApplicationDelegate {
         let inspectorOn = proc.inspectorEnabled ?? false
         let canInspect = canDebug && (proc.inspectorAvailable ?? false) && !isPaused
 
-        // Process selector chip: ● nutriq ⌄
+        // Process selector chip: ● shop_app ⌄
         let procBtn = PillButton(frame: .zero)
         procBtn.translatesAutoresizingMaskIntoConstraints = false
         procBtn.heightAnchor.constraint(equalToConstant: 22).isActive = true

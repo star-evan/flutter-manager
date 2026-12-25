@@ -601,13 +601,13 @@
             <div class="ag-nav-row">插件</div>
             <div class="ag-nav-row active">Flutter</div>
             <div class="ag-sidebar-sep"></div>
-            <div class="ag-nav-row active">nutriq-backend</div>
-            <div class="ag-nav-row">app/lib/main.dart</div>
+            <div class="ag-nav-row active">shop-app</div>
+            <div class="ag-nav-row">lib/main.dart</div>
           </aside>
 
           <main class="ag-center">
             <div class="ag-header">
-              <div class="ag-conv-title">nutriq-backend · UI 对齐</div>
+              <div class="ag-conv-title">shop-app · Checkout Flow</div>
 
               <!-- Live Interactive Floating Capsule -->
               <div class="hud-anchor" id="hudAnchor">
@@ -695,13 +695,13 @@
       inspector: false,
       deviceIdx: 0,
       devices: [
-        { id: 'ios-1', name: 'jiang', platform: 'ios' },
+        { id: 'ios-1', name: 'iPhone 16 Pro', platform: 'ios' },
         { id: 'macos', name: 'macOS', platform: 'darwin' },
         { id: 'chrome', name: 'Chrome', platform: 'web' },
       ],
       logs: [
-        { ts: '16:24:01', cls: '', text: 'Detected Flutter project nutriq (~/devs/nutriq-backend/app)' },
-        { ts: '16:24:02', cls: '', text: 'Devices ready: jiang (ios), macOS, Chrome' },
+        { ts: '16:24:01', cls: '', text: 'Detected Flutter project shop_app (~/projects/shop-app)' },
+        { ts: '16:24:02', cls: '', text: 'Devices ready: iPhone 16 Pro (ios), macOS, Chrome' },
       ],
       dropdownOpen: false,
     };
@@ -744,7 +744,7 @@
         $pill.innerHTML = `
           ${gripHtml}
           <button class="hud-chip" id="btnDev" type="button">
-            <span>nutriq</span>
+            <span>shop_app</span>
             <span class="muted">· ${dev.name}</span>
             <span class="muted" style="display:inline-flex;">${SVG.chev}</span>
           </button>
@@ -755,7 +755,7 @@
           ${gripHtml}
           <span style="display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-size:12px;">
             <span class="dot amber"></span>
-            <span>Starting nutriq…</span>
+            <span>Starting shop_app…</span>
           </span>
           <button class="hud-icon-btn" id="btnStop" style="color:var(--red);" title="取消启动">${SVG.stop}</button>
         `;
@@ -769,7 +769,7 @@
           ${gripHtml}
           <button class="hud-chip" id="btnDev" type="button">
             <span class="dot ${state.paused ? 'amber' : 'green'}"></span>
-            <span>nutriq</span>
+            <span>shop_app</span>
           </button>
           <span class="hud-div"></span>
           <button class="hud-icon-btn" data-act="pause" style="color:var(--blue);" title="${state.paused ? 'Continue' : 'Pause'}">${state.paused ? SVG.resume : SVG.pause}</button>
@@ -805,12 +805,12 @@
           <div class="aux-card-top">
             <span style="display:inline-flex;align-items:center;gap:6px;">
               <span class="dot ${state.paused ? 'amber' : 'green'}"></span>
-              <span>nutriq</span>
+              <span>shop_app</span>
             </span>
             <span class="mono" style="color:var(--text-2);font-size:11px;">${state.paused ? 'Paused' : 'Running'}</span>
           </div>
           <div class="aux-meta mono">
-            <span>~/devs/nutriq-backend/app</span>
+            <span>~/projects/shop-app</span>
             <span>${dev.name} (${dev.platform}) · debug</span>
             <span>${state.inspector ? 'Widget Inspector: ON' : 'VM Service: connected'}</span>
           </div>
@@ -822,8 +822,8 @@
             <span class="mono" style="color:var(--text-2);font-size:11px;">1 saved</span>
           </div>
           <div class="aux-meta mono">
-            <span>nutriq · ${dev.name} (${dev.platform})</span>
-            <span>~/devs/nutriq-backend/app</span>
+            <span>shop_app · ${dev.name} (${dev.platform})</span>
+            <span>~/projects/shop-app</span>
             <span>${state.phase === 'launching' ? 'Starting flutter run…' : 'Ready to launch'}</span>
           </div>
         `;
@@ -848,7 +848,7 @@
             if (state.phase !== 'launching') return;
             state.phase = 'running';
             state.paused = false;
-            pushLog(`VM Service connected · nutriq running on ${dev.name}`, 'log-ok');
+            pushLog(`VM Service connected · shop_app running on ${dev.name}`, 'log-ok');
             render();
           }, 950);
         };
